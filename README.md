@@ -20,7 +20,7 @@
 [![HTTPS](https://img.shields.io/badge/HTTPS-Let's%20Encrypt-00C853.svg)](https://letsencrypt.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**Audify AI** is an intelligent, privacy-first mobile companion for authorized telecallers, sales reps, and customer success agents. It automatically detects phone call recordings on Android, links call metadata, backs up audio to Google Drive, generates AI-powered speech-to-text transcriptions with speaker diarization, and syncs organized summaries directly into Google Sheets CRM tables — all backed by a hardened **HTTPS Express backend** with Let's Encrypt auto-renewal.
+**Audify AI** is an intelligent, privacy-first mobile companion for authorized telecallers, sales reps, and customer success agents. It automatically detects phone call recordings on Android, links call metadata, backs up audio to Google Drive, generates AI-powered speech-to-text transcriptions with speaker diarization, and syncs organized summaries directly into Supabase CRM tables — all backed by a hardened **HTTPS Express backend** with Let's Encrypt auto-renewal.
 
 </div>
 
@@ -32,7 +32,7 @@
 - 🔗 **Call Metadata Matching**: Correlates device call logs (duration, timestamp, incoming/outgoing/missed status, contact name) with audio files using fuzzy time window matching.
 - ☁️ **Google Drive Backup**: Uploads recordings directly to a secure, organized user Drive folder (`Audify AI Recordings`) with duplicate checks.
 - 🗣️ **Multi-Provider AI Transcription**: Pluggable Speech-to-Text supporting **Google Cloud Speech-to-Text v2**, **OpenAI Whisper**, **Deepgram Nova-2**, and **AssemblyAI** with diarization and confidence scores.
-- 📊 **Google Sheets CRM Sync**: Real-time export of structured call summaries, sentiment, duration, audio links, and transcripts into automated Google Sheets spreadsheets.
+- 📊 **Supabase CRM Sync**: Real-time sync of structured call summaries, sentiment, duration, audio links, and transcripts into Supabase tables.
 - ⚡ **Automated 4-Stage Pipeline**: End-to-end background orchestration (`Discovery → Drive Upload → Transcription → CRM Sync`) with retry queues and exponential backoff.
 - 🛡️ **Native Android Foreground Service**: Background monitoring module with Doze mode exemption, persistent notification, and periodic sync intervals (15m, 30m, 1h, 4h).
 - 🔒 **Enterprise-Grade Security**: OAuth 2.0 PKCE authentication, AES-encrypted token persistence via `react-native-encrypted-storage`, zero plain-text token logging, and optional biometric app locking.
@@ -69,7 +69,7 @@
         ┌────────────────────────────┼────────────────────────────┐
         ↓                            ↓                            ↓
 ┌───────────────┐            ┌───────────────┐            ┌───────────────┐
-│ Google Drive  │            │ Google Sheets │            │ AI STT Cloud  │
+│ Google Drive  │            │   Supabase    │            │ AI STT Cloud  │
 │  Cloud Backup │            │   Live CRM    │            │ (Google/OpenAI│
 │               │            │               │            │ Deepgram/AAI) │
 └───────────────┘            └───────────────┘            └───────────────┘
@@ -111,7 +111,7 @@ AudifyAI/
 │   │   │   ├── drive/               # Google Drive REST v3 integration
 │   │   │   ├── pipeline/            # 4-stage background processing engine
 │   │   │   ├── scanner/             # MediaStore & SAF audio file scanner
-│   │   │   ├── sheets/              # Google Sheets REST v4 CRM sync
+│   │   │   ├── supabase/            # Supabase CRM sync
 │   │   │   └── transcription/       # Multi-provider STT adapter
 │   │   ├── theme/                   # Design tokens (Colors, Typography, Spacing)
 │   │   └── types/                   # Full TypeScript interface definitions
@@ -143,7 +143,7 @@ AudifyAI/
 | **5** | Device Call Log Metadata Matching (Fuzzy Window) | ✅ Complete |
 | **6** | Audio Player with Scrubbing, Speed Controls & Waveforms | ✅ Complete |
 | **7** | Google Drive REST API Multipart Audio Uploads | ✅ Complete |
-| **8** | Google Sheets CRM Integration & Auto-Spreadsheet Generation | ✅ Complete |
+| **8** | Supabase CRM Integration | ✅ Complete |
 | **9** | Multi-Provider Speech-to-Text (Google, Whisper, Deepgram, AssemblyAI) | ✅ Complete |
 | **10** | Diarized Transcript UI with Speaker Badges & Search | ✅ Complete |
 | **11** | 4-Stage Automated Pipeline with Queue & Retry Mechanism | ✅ Complete |
@@ -172,8 +172,8 @@ AudifyAI/
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/Prajwalps2603/TeleCall-AI.git
-cd TeleCall-AI
+git clone https://github.com/Prajwalps2603/Audify-AI.git
+cd Audify-AI
 
 # Install mobile dependencies
 cd mobile && npm install
@@ -189,9 +189,12 @@ cd ../server && npm install
 # Google Cloud OAuth Web Client ID (from Google Cloud Console)
 GOOGLE_WEB_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 
-# Target Drive Folder & Sheets ID (optional, created automatically if blank)
+# Target Drive Folder (optional, created automatically if blank)
 GOOGLE_DRIVE_FOLDER_ID=
-GOOGLE_SHEETS_SPREADSHEET_ID=
+
+# Supabase project (Project Settings > API)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your_supabase_anon_key
 
 # Active Speech-to-Text Engine: GOOGLE | OPENAI | DEEPGRAM | ASSEMBLYAI
 DEFAULT_STT_PROVIDER=GOOGLE
@@ -212,10 +215,9 @@ cp server/.env.example server/.env
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
 2. Enable APIs:
    - **Google Drive API**
-   - **Google Sheets API**
    - **Cloud Speech-to-Text API**
 3. Configure the **OAuth Consent Screen**:
-   - Add scopes: `.../auth/drive.file`, `.../auth/spreadsheets`
+   - Add scope: `.../auth/drive.file`
    - Add your test user email under **Test Users**.
 4. Create Credentials:
    - **Android Client ID**: Package `com.audifyai` with SHA-1 fingerprint.
